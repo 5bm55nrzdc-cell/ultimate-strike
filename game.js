@@ -107,11 +107,24 @@ function enemyFire(bot){
  const orb=new THREE.Mesh(new THREE.SphereGeometry(.09,8,8),new THREE.MeshBasicMaterial({color:0xff596c}));orb.position.copy(start);scene.add(orb);projectiles.push({mesh:orb,dir:dir.multiplyScalar(12),life:2});
 }
 function updateBots(dt){
- for(const b of bots){if(!b.alive)continue;
-  const to=player.pos.clone().sub(b.root.position);to.y=0;const dist=to.length();
-  if(dist>5){to.normalize();const nx=b.root.position.x+to.x*b.speed*dt,nz=b.root.position.z+to.z*b.speed*dt;if(!blocked(nx,b.root.position.z,.4))b.root.position.x=nx;if(!blocked(b.root.position.x,nz,.4))b.root.position.z=nz}
-  b.root.lookAt(player.pos.x,1,b.root.position.z===player.pos.z?player.pos.z-.01:player.pos.z);
-  b.shoot-=dt;if(dist<20&&b.shoot<=0){enemyFire(b);b.shoot=1.5+Math.random()*1.2}
+ for(const bot of bots){
+  if(!bot.alive)continue;
+  const to=player.pos.clone().sub(bot.root.position);to.y=0;
+  const dist=to.length();
+  const toward=to.lengthSq()>0?to.normalize():new THREE.Vector3();
+  // Bots close distance, then strafe instead of standing directly in front of the player.
+  const side=new THREE.Vector3(-toward.z,0,toward.x).multiplyScalar(Math.sin(performance.now()*.0012+bot.phase)*.72);
+  const approach=dist>8?1:(dist<5?-.45:0);
+  const move=toward.multiplyScalar(approach).add(side);
+  if(move.lengthSq()>.01){
+   move.normalize().multiplyScalar(bot.speed*dt);
+   const nx=bot.root.position.x+move.x,nz=bot.root.position.z+move.z;
+   if(!blocked(nx,bot.root.position.z,.42))bot.root.position.x=THREE.MathUtils.clamp(nx,-19.2,19.2);
+   if(!blocked(bot.root.position.x,nz,.42))bot.root.position.z=THREE.MathUtils.clamp(nz,-16.2,16.2);
+  }
+  bot.root.lookAt(player.pos.x,1,player.pos.z);
+  bot.shoot-=dt;
+  if(dist<24&&bot.shoot<=0){enemyFire(bot);bot.shoot=1.35+Math.random()*1.25}
  }
 }
 function updateProjectiles(dt){
