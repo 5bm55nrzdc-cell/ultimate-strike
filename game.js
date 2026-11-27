@@ -129,11 +129,19 @@ function movePlayer(dt){
  const f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)-moveStick.y;
  const s=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+moveStick.x;
  const dir=forward.multiplyScalar(f).add(right.multiplyScalar(s));if(dir.length()>1)dir.normalize();
- const speed=keys.ShiftLeft?7.2:5.2;
- const nx=player.pos.x+dir.x*speed*dt,nz=player.pos.z+dir.z*speed*dt;
- if(!blocked(nx,player.pos.z))player.pos.x=THREE.MathUtils.clamp(nx,-19.7,19.7);
- if(!blocked(player.pos.x,nz))player.pos.z=THREE.MathUtils.clamp(nz,-16.7,16.7);
- player.vel.y-=18*dt;player.pos.y+=player.vel.y*dt;if(player.pos.y<=0){player.pos.y=0;player.vel.y=0;player.onGround=true;}\n camera.position.set(player.pos.x,1.68+player.pos.y+Math.sin(performance.now()*.009)*(.018*(dir.length()>0?1:0)),player.pos.z);
+ const sprint=!!keys.ShiftLeft;
+ const maxSpeed=sprint?7.2:5.2;
+ const acceleration=dir.lengthSq()>0?19:14;
+ const targetX=dir.x*maxSpeed,targetZ=dir.z*maxSpeed;
+ player.vel.x=THREE.MathUtils.damp(player.vel.x,targetX,acceleration,dt);
+ player.vel.z=THREE.MathUtils.damp(player.vel.z,targetZ,acceleration,dt);
+ const nx=player.pos.x+player.vel.x*dt,nz=player.pos.z+player.vel.z*dt;
+ if(!blocked(nx,player.pos.z))player.pos.x=THREE.MathUtils.clamp(nx,-19.7,19.7);else player.vel.x=0;
+ if(!blocked(player.pos.x,nz))player.pos.z=THREE.MathUtils.clamp(nz,-16.7,16.7);else player.vel.z=0;
+ player.vel.y-=18*dt;player.pos.y+=player.vel.y*dt;if(player.pos.y<=0){player.pos.y=0;player.vel.y=0;player.onGround=true;}
+ const horizontalSpeed=Math.hypot(player.vel.x,player.vel.z);
+ const bob=player.onGround?Math.sin(performance.now()*(sprint?.015:.011))*(sprint?.035:.018)*Math.min(1,horizontalSpeed/3):0;
+ camera.position.set(player.pos.x,1.68+player.pos.y+bob,player.pos.z);
  camera.rotation.order='YXZ';camera.rotation.y=player.yaw;camera.rotation.x=player.pitch;
  weaponKick=Math.max(0,weaponKick-dt*.72);weapon.position.y=-.27+Math.sin(performance.now()*.012)*(.008*(dir.length()>0?1:0))-weaponKick*.32;weapon.position.z=-.62+weaponKick*.72;weapon.rotation.x=weaponKick*.55+weaponReloadTilt*.72;weapon.rotation.z=weaponReloadTilt*.16; muzzle.intensity=Math.max(0,muzzle.intensity-dt*18);
 }
