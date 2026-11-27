@@ -40,7 +40,7 @@ const mapVariant=new THREE.Group();scene.add(mapVariant);
 let activeMap='citadel',gameMode='elimination';
 const variantColliders=[];
 function buildMapVariant(){
- while(mapVariant.children.length){const item=mapVariant.children.pop();item.geometry?.dispose?.();mapVariant.remove(item)}
+ while(mapVariant.children.length){const item=mapVariant.children[0];mapVariant.remove(item);item.geometry?.dispose?.()}
  variantColliders.length=0;
  const add=(x,y,z,w,h,d,material)=>{
   const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;mapVariant.add(mesh);
