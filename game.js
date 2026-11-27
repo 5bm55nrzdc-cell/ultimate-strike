@@ -118,7 +118,7 @@ for(const p of [[0,10],[0,-10],[-3,4],[3,-4]]){
 }
 const player={pos:new THREE.Vector3(0,0,13),vel:new THREE.Vector3(),yaw:0,pitch:0,hp:100,ammo:24,reserve:96,alive:true,onGround:true};
 const raycaster=new THREE.Raycaster();raycaster.far=65;
-let running=false,locked=false,scoreBlue=0,scoreRed=0,round=1,timeLeft=90,last=performance.now(),fireCooldown=0,reloading=false;
+let running=false,paused=false,locked=false,scoreBlue=0,scoreRed=0,round=1,timeLeft=90,last=performance.now(),fireCooldown=0,reloading=false;
 let weaponKick=0,weaponReloadTilt=0,shotSpread=0.004;
 let keys={},moveStick={x:0,y:0},lookTouch=null,lookLast=null,roundOver=false;
 const bots=[],projectiles=[],effects=[];
@@ -183,7 +183,7 @@ function movePlayer(dt){
  weaponKick=Math.max(0,weaponKick-dt*.72);weapon.position.y=-.27+Math.sin(performance.now()*.012)*(.008*(dir.length()>0?1:0))-weaponKick*.32;weapon.position.z=-.62+weaponKick*.72;weapon.rotation.x=weaponKick*.55+weaponReloadTilt*.72;weapon.rotation.z=weaponReloadTilt*.16; muzzle.intensity=Math.max(0,muzzle.intensity-dt*18);
 }
 function message(t){$('message').textContent=t;clearTimeout(message.timer);message.timer=setTimeout(()=>$('message').textContent='',1700)}
-function updateHud(){$('health').textContent=player.hp;$('health-fill').style.width=player.hp+'%';$('ammo').textContent=player.ammo;$('blue-score').textContent=scoreBlue;$('red-score').textContent=scoreRed;$('round').textContent=round;$('timer').textContent='00:'+String(Math.max(0,timeLeft|0)).padStart(2,'0')}
+function updateHud(){$('health').textContent=player.hp;$('health-fill').style.width=player.hp+'%';$('ammo').textContent=player.ammo;$('blue-score').textContent=scoreBlue;$('red-score').textContent=scoreRed;$('round').textContent=round;$('timer').textContent='00:'+String(Math.max(0,timeLeft|0)).padStart(2,'0');$('mode-label').textContent=gameMode==='survival'?'ВЫЖИВАНИЕ':'КОМАНДНЫЙ БОЙ'}
 function makeBurst(pos,color=0x5bdcff){const g=new THREE.SphereGeometry(.16,8,8),m=new THREE.MeshBasicMaterial({color,transparent:true});const o=new THREE.Mesh(g,m);o.position.copy(pos);scene.add(o);effects.push({o,life:.22,max:.22})}
 function shoot(){
  if(!running||roundOver||!player.alive||fireCooldown>0||reloading)return;
@@ -274,12 +274,27 @@ function updateProjectiles(dt){
   if(p.life<=0){scene.remove(p.mesh);projectiles.splice(i,1)}
  }
 }
-function finish(win){if(roundOver)return;roundOver=true;running=false;$('end-title').textContent=win?'ПОБЕДА':'ПОРАЖЕНИЕ';$('end-score').textContent='BLUE '+scoreBlue+' — '+scoreRed+' RED';$('end-screen').classList.remove('hidden');$('hud').classList.add('hidden');if(document.pointerLockElement)document.exitPointerLock()}
-function startMatch(){selectMatchSetup();scoreBlue=0;scoreRed=0;round=1;timeLeft=90;roundOver=false;player.hp=100;player.pos.y=0;player.vel.y=0;player.onGround=true;player.ammo=24;player.reserve=96;player.alive=true;player.pos.set(0,0,13);player.yaw=0;player.pitch=0;for(const b of bots)respawnBot(b);$('menu').classList.add('hidden');$('end-screen').classList.add('hidden');$('hud').classList.remove('hidden');running=true;updateHud();message('МАТЧ НАЧАЛСЯ')}
+function finish(win){if(roundOver)return;roundOver=true;running=false;paused=false;$('pause-screen').classList.add('hidden');$('end-title').textContent=win?'ПОБЕДА':'ПОРАЖЕНИЕ';$('end-score').textContent='BLUE '+scoreBlue+' — '+scoreRed+' RED';$('end-screen').classList.remove('hidden');$('hud').classList.add('hidden');if(document.pointerLockElement)document.exitPointerLock()}
+function startMatch(){selectMatchSetup();paused=false;$('pause-screen').classList.add('hidden');scoreBlue=0;scoreRed=0;round=1;timeLeft=90;roundOver=false;player.hp=100;player.pos.y=0;player.vel.y=0;player.onGround=true;player.ammo=24;player.reserve=96;player.alive=true;player.pos.set(0,0,13);player.yaw=0;player.pitch=0;for(const b of bots)respawnBot(b);$('menu').classList.add('hidden');$('end-screen').classList.add('hidden');$('hud').classList.remove('hidden');running=true;updateHud();message('МАТЧ НАЧАЛСЯ')}
 $('play-btn').addEventListener('click',()=>{startMatch();if(renderer.domElement.requestPointerLock&&!matchMedia('(pointer:coarse)').matches)renderer.domElement.requestPointerLock()});
 $('again').addEventListener('click',startMatch);$('back').addEventListener('click',()=>{$('end-screen').classList.add('hidden');$('menu').classList.remove('hidden')});
+function pauseMatch(){
+ if(!running||roundOver)return;
+ running=false;paused=true;$('pause-screen').classList.remove('hidden');
+ if(document.pointerLockElement)document.exitPointerLock();
+}
+function resumeMatch(){
+ if(!paused||roundOver)return;
+ paused=false;running=true;$('pause-screen').classList.add('hidden');
+ if(!matchMedia('(pointer:coarse)').matches&&renderer.domElement.requestPointerLock)renderer.domElement.requestPointerLock();
+}
+$('pause-btn').addEventListener('click',pauseMatch);
+$('resume-btn').addEventListener('click',resumeMatch);
+$('pause-restart').addEventListener('click',startMatch);
+$('pause-menu').addEventListener('click',()=>{paused=false;$('pause-screen').classList.add('hidden');$('hud').classList.add('hidden');$('menu').classList.remove('hidden');if(document.pointerLockElement)document.exitPointerLock()});
+
 $('reload').addEventListener('click',reload);$('fire').addEventListener('pointerdown',e=>{e.preventDefault();shoot()});$('jump').addEventListener('pointerdown',e=>{e.preventDefault();if(running&&player.onGround){player.vel.y=7.2;player.onGround=false;}});
-window.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyR')reload()});window.addEventListener('keyup',e=>keys[e.code]=false);
+window.addEventListener('keydown',e=>{if(e.code==='Escape'){if(running)pauseMatch();else if(paused)resumeMatch();return}keys[e.code]=true;if(e.code==='KeyR')reload()});window.addEventListener('keyup',e=>keys[e.code]=false);
 document.addEventListener('mousemove',e=>{if(locked&&running){player.yaw-=e.movementX*.0022;player.pitch=THREE.MathUtils.clamp(player.pitch-e.movementY*.0022,-1.35,1.35)}});
 document.addEventListener('pointerlockchange',()=>locked=document.pointerLockElement===renderer.domElement);
 renderer.domElement.addEventListener('click',()=>{if(running&&!matchMedia('(pointer:coarse)').matches&&!locked)renderer.domElement.requestPointerLock()});
