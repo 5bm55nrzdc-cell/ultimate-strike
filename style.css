@@ -35,3 +35,10 @@ body{background:radial-gradient(ellipse at 50% 42%,#1a2a35 0%,#0b121b 58%,#060a1
 .fire{box-shadow:0 0 22px rgba(255,83,103,.12),0 5px 20px rgba(0,0,0,.28)}
 #loading{background:radial-gradient(ellipse at center,#172a38,#070b12 72%)}
 @media(max-height:430px){.menu-center h1{letter-spacing:2px}}
+
+/* Match setup: selectable rules and arena variants. */
+.setup-row{display:flex;gap:12px;flex-wrap:wrap;margin:0 0 18px;max-width:460px}
+.setup-row label{display:flex;flex-direction:column;gap:7px;flex:1;min-width:170px;color:#8fa4b8;font-size:9px;font-weight:800;letter-spacing:2px}
+.setup-row select{width:100%;padding:11px 12px;background:rgba(13,29,43,.9);border:1px solid rgba(118,227,255,.35);color:#eaf7ff;font:700 11px Inter;letter-spacing:1px;outline:none}
+.setup-row select:focus{border-color:var(--cyan);box-shadow:0 0 14px rgba(118,227,255,.15)}
+@media(max-height:430px){.setup-row{margin-bottom:9px;gap:8px}.setup-row select{padding:8px}}
