@@ -47,7 +47,7 @@ block(-3,1.1,4,2.2,2.2,2.2,mats.crate);block(3,1.1,-4,2.2,2.2,2.2,mats.crate);
 for(let x=-18;x<=18;x+=6){block(x,.08,-17.35,4,.16,.12,mats.trim,false);block(x,.08,17.35,4,.16,.12,mats.trim,false)}
 // Scattered visual details
 for(let i=0;i<16;i++){const x=(Math.random()-.5)*34,z=(Math.random()-.5)*28;const p=new THREE.Mesh(new THREE.BoxGeometry(.12,.12,.12),mats.trim);p.position.set(x,.07,z);scene.add(p)}
-const player={pos:new THREE.Vector3(0,0,13),vel:new THREE.Vector3(),yaw:0,pitch:0,hp:100,ammo:24,reserve:96,alive:true};
+const player={pos:new THREE.Vector3(0,0,13),vel:new THREE.Vector3(),yaw:0,pitch:0,hp:100,ammo:24,reserve:96,alive:true,onGround:true};
 const raycaster=new THREE.Raycaster();raycaster.far=65;
 let running=false,locked=false,scoreBlue=0,scoreRed=0,round=1,timeLeft=90,last=performance.now(),fireCooldown=0,reloading=false;
 let keys={},moveStick={x:0,y:0},lookTouch=null,lookLast=null,roundOver=false;
@@ -83,7 +83,7 @@ function movePlayer(dt){
  const nx=player.pos.x+dir.x*speed*dt,nz=player.pos.z+dir.z*speed*dt;
  if(!blocked(nx,player.pos.z))player.pos.x=THREE.MathUtils.clamp(nx,-19.7,19.7);
  if(!blocked(player.pos.x,nz))player.pos.z=THREE.MathUtils.clamp(nz,-16.7,16.7);
- camera.position.set(player.pos.x,1.68+Math.sin(performance.now()*.009)*(.018*(dir.length()>0?1:0)),player.pos.z);
+ player.vel.y-=18*dt;player.pos.y+=player.vel.y*dt;if(player.pos.y<=0){player.pos.y=0;player.vel.y=0;player.onGround=true;}\n camera.position.set(player.pos.x,1.68+player.pos.y+Math.sin(performance.now()*.009)*(.018*(dir.length()>0?1:0)),player.pos.z);
  camera.rotation.order='YXZ';camera.rotation.y=player.yaw;camera.rotation.x=player.pitch;
  weapon.position.y=-.27+Math.sin(performance.now()*.012)*(.008*(dir.length()>0?1:0));
 }
@@ -115,13 +115,25 @@ function updateBots(dt){
  }
 }
 function updateProjectiles(dt){
- for(let i=projectiles.length-1;i>=0;i--){const p=projectiles[i];p.mesh.position.addScaledVector(p.dir,dt);p.life-=dt;if(p.mesh.position.distanceTo(camera.position)<.65){player.hp=Math.max(0,player.hp-9);makeBurst(camera.position.clone().add(new THREE.Vector3(0,-.2,-1)),0xff5367);updateHud();if(player.hp<=0){player.alive=false;finish(false)}}if(p.life<=0){scene.remove(p.mesh);projectiles.splice(i,1)}}
+ for(let i=projectiles.length-1;i>=0;i--){
+  const p=projectiles[i],previous=p.mesh.position.clone();
+  p.mesh.position.addScaledVector(p.dir,dt);p.life-=dt;
+  // A projectile is consumed on impact, so one shot can only damage once.
+  const closest=new THREE.Vector3().copy(p.mesh.position);
+  if(closest.distanceTo(camera.position)<.82){
+   player.hp=Math.max(0,player.hp-9);makeBurst(camera.position.clone().add(new THREE.Vector3(0,-.2,-1)),0xff5367);
+   scene.remove(p.mesh);projectiles.splice(i,1);updateHud();
+   if(player.hp<=0){player.alive=false;scoreRed++;updateHud();finish(false)}
+   continue;
+  }
+  if(p.life<=0){scene.remove(p.mesh);projectiles.splice(i,1)}
+ }
 }
 function finish(win){if(roundOver)return;roundOver=true;running=false;$('end-title').textContent=win?'ПОБЕДА':'ПОРАЖЕНИЕ';$('end-score').textContent='BLUE '+scoreBlue+' — '+scoreRed+' RED';$('end-screen').classList.remove('hidden');$('hud').classList.add('hidden');if(document.pointerLockElement)document.exitPointerLock()}
-function startMatch(){scoreBlue=0;scoreRed=0;round=1;timeLeft=90;roundOver=false;player.hp=100;player.ammo=24;player.reserve=96;player.alive=true;player.pos.set(0,0,13);player.yaw=0;player.pitch=0;for(const b of bots)respawnBot(b);$('menu').classList.add('hidden');$('end-screen').classList.add('hidden');$('hud').classList.remove('hidden');running=true;updateHud();message('МАТЧ НАЧАЛСЯ')}
+function startMatch(){scoreBlue=0;scoreRed=0;round=1;timeLeft=90;roundOver=false;player.hp=100;player.pos.y=0;player.vel.y=0;player.onGround=true;player.ammo=24;player.reserve=96;player.alive=true;player.pos.set(0,0,13);player.yaw=0;player.pitch=0;for(const b of bots)respawnBot(b);$('menu').classList.add('hidden');$('end-screen').classList.add('hidden');$('hud').classList.remove('hidden');running=true;updateHud();message('МАТЧ НАЧАЛСЯ')}
 $('play-btn').addEventListener('click',()=>{startMatch();if(renderer.domElement.requestPointerLock&&!matchMedia('(pointer:coarse)').matches)renderer.domElement.requestPointerLock()});
 $('again').addEventListener('click',startMatch);$('back').addEventListener('click',()=>{$('end-screen').classList.add('hidden');$('menu').classList.remove('hidden')});
-$('reload').addEventListener('click',reload);$('fire').addEventListener('pointerdown',e=>{e.preventDefault();shoot()});$('jump').addEventListener('pointerdown',e=>{e.preventDefault();player.pos.y=0});
+$('reload').addEventListener('click',reload);$('fire').addEventListener('pointerdown',e=>{e.preventDefault();shoot()});$('jump').addEventListener('pointerdown',e=>{e.preventDefault();if(running&&player.onGround){player.vel.y=7.2;player.onGround=false;}});
 window.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyR')reload()});window.addEventListener('keyup',e=>keys[e.code]=false);
 document.addEventListener('mousemove',e=>{if(locked&&running){player.yaw-=e.movementX*.0022;player.pitch=THREE.MathUtils.clamp(player.pitch-e.movementY*.0022,-1.35,1.35)}});
 document.addEventListener('pointerlockchange',()=>locked=document.pointerLockElement===renderer.domElement);
@@ -137,7 +149,7 @@ renderer.domElement.addEventListener('pointermove',e=>{if(lookTouch===e.pointerI
 function endLook(e){if(lookTouch===e.pointerId){lookTouch=null;lookLast=null}}
 renderer.domElement.addEventListener('pointerup',endLook);renderer.domElement.addEventListener('pointercancel',endLook);
 function animate(now){requestAnimationFrame(animate);const dt=Math.min((now-last)/1000,.04);last=now;
- if(running){fireCooldown=Math.max(0,fireCooldown-dt);movePlayer(dt);updateBots(dt);updateProjectiles(dt);timeLeft-=dt;if(timeLeft<=0){scoreRed++;if(scoreRed>=5)finish(false);else{round++;timeLeft=90;player.hp=100;player.pos.set(0,0,13);player.alive=true;for(const b of bots)respawnBot(b);updateHud();message('НОВЫЙ РАУНД')}}}
+ if(running){fireCooldown=Math.max(0,fireCooldown-dt);movePlayer(dt);updateBots(dt);updateProjectiles(dt);timeLeft-=dt;if(timeLeft<=0){scoreRed++;updateHud();if(scoreRed>=5)finish(false);else{round++;timeLeft=90;player.hp=100;player.pos.set(0,0,13);player.pos.y=0;player.vel.y=0;player.onGround=true;player.alive=true;for(const b of bots)respawnBot(b);updateHud();message('НОВЫЙ РАУНД')}}}
  for(let i=effects.length-1;i>=0;i--){const e=effects[i];e.life-=dt;e.o.scale.multiplyScalar(1+dt*5);e.o.material.opacity=Math.max(0,e.life/e.max);if(e.life<=0){scene.remove(e.o);effects.splice(i,1)}}
  renderer.render(scene,camera);
 }
