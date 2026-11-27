@@ -130,6 +130,14 @@ function buildWeapon(){
 const weapon=buildWeapon();scene.add(camera);
 const muzzle=new THREE.PointLight(0x56dfff,0,4);muzzle.position.set(.32,-.22,-1.05);camera.add(muzzle);
 function blocked(x,z,r=.38){return colliders.some(c=>Math.abs(x-c.x)<c.w/2+r&&Math.abs(z-c.z)<c.d/2+r)}
+function hasLineOfSight(from,to){
+ const dx=to.x-from.x,dz=to.z-from.z,steps=Math.ceil(Math.hypot(dx,dz)/.45);
+ for(let i=1;i<steps;i++){
+  const t=i/steps,x=from.x+dx*t,z=from.z+dz*t;
+  if(colliders.some(c=>Math.abs(x-c.x)<c.w/2&&Math.abs(z-c.z)<c.d/2))return false;
+ }
+ return true;
+}
 function movePlayer(dt){
  const forward=new THREE.Vector3(-Math.sin(player.yaw),0,-Math.cos(player.yaw));
  const right=new THREE.Vector3(Math.cos(player.yaw),0,-Math.sin(player.yaw));
@@ -182,21 +190,40 @@ function enemyFire(bot){
  const orb=new THREE.Mesh(new THREE.SphereGeometry(.09,8,8),new THREE.MeshBasicMaterial({color:0xff596c}));orb.position.copy(start);scene.add(orb);projectiles.push({mesh:orb,dir:dir.multiplyScalar(12),life:2});
 }
 function updateBots(dt){
- for(const bot of bots){
-  if(!bot.alive)continue;
-  const to=player.pos.clone().sub(bot.root.position);to.y=0;
-  const dist=to.length();
-  const toward=to.lengthSq()>0?to.normalize():new THREE.Vector3();
-  // Bots close distance, then strafe instead of standing directly in front of the player.
-  const side=new THREE.Vector3(-toward.z,0,toward.x).multiplyScalar(Math.sin(performance.now()*.0012+bot.phase)*.72);
-  const approach=dist>8?1:(dist<5?-.45:0);
-  const move=toward.multiplyScalar(approach).add(side);
+ for(let index=0;index<bots.length;index++){
+  const bot=bots[index];if(!bot.alive)continue;
+  const toPlayer=player.pos.clone().sub(bot.root.position);toPlayer.y=0;
+  const dist=toPlayer.length();
+  const toward=dist>.001?toPlayer.clone().normalize():new THREE.Vector3(0,0,1);
+  const visible=hasLineOfSight(bot.root.position,player.pos);
+  const side=new THREE.Vector3(-toward.z,0,toward.x);
+  // Squad members use different preferred distances and flank directions.
+  const preferred= index%3===0?7.5:index%3===1?10.5:6;
+  let forward=dist>preferred+1?1:dist<preferred-1?-.55:0;
+  if(!visible)forward=1;
+  const flank=Math.sin(performance.now()*.00075+bot.phase)*(index%2?1:-1);
+  let desired=toward.clone().multiplyScalar(forward).add(side.clone().multiplyScalar(flank*.9));
+  if(desired.lengthSq()<.04)desired.copy(side).multiplyScalar(flank);
+  desired.normalize();
+  // Try alternate directions when cover blocks the preferred route.
+  const candidates=[desired,side.clone(),side.clone().negate(),toward.clone(),toward.clone().negate()];
+  let chosen=null,best=-Infinity;
+  for(const candidate of candidates){
+   const testX=bot.root.position.x+candidate.x*.8,testZ=bot.root.position.z+candidate.z*.8;
+   if(blocked(testX,testZ,.48))continue;
+   const alignment=candidate.dot(desired);
+   const spacing=Math.abs(dist-preferred);
+   const score=alignment*2.2-(spacing>0?Math.abs((dist+(candidate.dot(toward)*.8))-preferred)*.035:0);
+   if(score>best){best=score;chosen=candidate}
+  }
   let moving=false;
-  if(move.lengthSq()>.01){
-   moving=true;move.normalize().multiplyScalar(bot.speed*dt);
-   const nx=bot.root.position.x+move.x,nz=bot.root.position.z+move.z;
-   if(!blocked(nx,bot.root.position.z,.42))bot.root.position.x=THREE.MathUtils.clamp(nx,-19.2,19.2);
-   if(!blocked(bot.root.position.x,nz,.42))bot.root.position.z=THREE.MathUtils.clamp(nz,-16.2,16.2);
+  if(chosen){
+   moving=true;
+   const speed=bot.speed*(visible&&dist<preferred+2?.78:1);
+   const step=chosen.clone().multiplyScalar(speed*dt);
+   const nx=bot.root.position.x+step.x,nz=bot.root.position.z+step.z;
+   if(!blocked(nx,bot.root.position.z,.44))bot.root.position.x=THREE.MathUtils.clamp(nx,-19.2,19.2);
+   if(!blocked(bot.root.position.x,nz,.44))bot.root.position.z=THREE.MathUtils.clamp(nz,-16.2,16.2);
   }
   const gait=moving?Math.sin(performance.now()*.009+bot.phase):0;
   bot.leftLeg.rotation.x=gait*.62;bot.rightLeg.rotation.x=-gait*.62;
@@ -204,7 +231,10 @@ function updateBots(dt){
   bot.root.position.y=moving?Math.abs(gait)*.045:0;
   bot.root.lookAt(player.pos.x,1,player.pos.z);
   bot.shoot-=dt;
-  if(dist<24&&bot.shoot<=0){enemyFire(bot);bot.shoot=1.35+Math.random()*1.25}
+  const aimPoint=player.pos.clone();aimPoint.y+=1.1;
+  if(visible&&dist<24&&bot.shoot<=0){
+   enemyFire(bot);bot.shoot=1.5+Math.random()*1.25;
+  }else if(!visible&&bot.shoot<.2){bot.shoot=.35+Math.random()*.35}
  }
 }
 function updateProjectiles(dt){
