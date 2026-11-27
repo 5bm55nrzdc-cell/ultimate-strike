@@ -2,8 +2,8 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.m
 
 const $ = id => document.getElementById(id);
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x9bb4c2);
-scene.fog = new THREE.Fog(0x9bb4c2, 24, 82);
+scene.background = new THREE.Color(0x8295a1);
+scene.fog = new THREE.FogExp2(0x8295a1, 0.012);
 const camera = new THREE.PerspectiveCamera(76, innerWidth/innerHeight, .08, 130);
 camera.position.set(0,1.7,10);
 const renderer = new THREE.WebGLRenderer({antialias:true, powerPreference:'high-performance'});
@@ -16,18 +16,24 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.15;
 $('game-root').prepend(renderer.domElement);
 
-scene.add(new THREE.HemisphereLight(0xd9edff,0x59616a,2.0));
-const sun = new THREE.DirectionalLight(0xffedcf,2.1);
-sun.position.set(-12,22,10);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
+scene.add(new THREE.HemisphereLight(0xd9e8f0,0x343b42,1.35));
+const ambient = new THREE.AmbientLight(0x9eb7c8,.28);scene.add(ambient);
+const sun = new THREE.DirectionalLight(0xffe2bd,2.65);
+sun.position.set(-16,28,12);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+sun.shadow.camera.left=-28;sun.shadow.camera.right=28;sun.shadow.camera.top=28;sun.shadow.camera.bottom=-28;
+sun.shadow.bias=-.00025;scene.add(sun);
 const mats={
- floor:new THREE.MeshStandardMaterial({color:0x777e7d,roughness:.92}),
- wall:new THREE.MeshStandardMaterial({color:0xc2b59b,roughness:.88}),
- dark:new THREE.MeshStandardMaterial({color:0x505c64,roughness:.8}),
- trim:new THREE.MeshStandardMaterial({color:0x394b59,roughness:.7}),
- blue:new THREE.MeshStandardMaterial({color:0x2d9ed1,roughness:.48}),
- red:new THREE.MeshStandardMaterial({color:0xd64b53,roughness:.5}),
- glow:new THREE.MeshBasicMaterial({color:0x52dcff}),
- crate:new THREE.MeshStandardMaterial({color:0x8c7555,roughness:.9})
+ floor:new THREE.MeshStandardMaterial({color:0x666d70,roughness:.96,metalness:.04}),
+ wall:new THREE.MeshStandardMaterial({color:0xaaa99f,roughness:.88,metalness:.06}),
+ dark:new THREE.MeshStandardMaterial({color:0x39434a,roughness:.78,metalness:.16}),
+ trim:new THREE.MeshStandardMaterial({color:0x202c34,roughness:.62,metalness:.32}),
+ blue:new THREE.MeshStandardMaterial({color:0x267d9f,roughness:.42,metalness:.38}),
+ red:new THREE.MeshStandardMaterial({color:0xb83c43,roughness:.45,metalness:.24}),
+ glow:new THREE.MeshStandardMaterial({color:0x52dcff,emissive:0x1689aa,emissiveIntensity:1.6,roughness:.3}),
+ crate:new THREE.MeshStandardMaterial({color:0x665a49,roughness:.94,metalness:.03}),
+ floorMark:new THREE.MeshBasicMaterial({color:0xb8c3c4}),
+ hazard:new THREE.MeshStandardMaterial({color:0xd29b42,roughness:.72,metalness:.12}),
+ metal:new THREE.MeshStandardMaterial({color:0x66747b,roughness:.38,metalness:.72})
 };
 const colliders=[];
 function block(x,y,z,w,h,d,mat,collide=true){
@@ -47,6 +53,47 @@ block(-3,1.1,4,2.2,2.2,2.2,mats.crate);block(3,1.1,-4,2.2,2.2,2.2,mats.crate);
 for(let x=-18;x<=18;x+=6){block(x,.08,-17.35,4,.16,.12,mats.trim,false);block(x,.08,17.35,4,.16,.12,mats.trim,false)}
 // Scattered visual details
 for(let i=0;i<16;i++){const x=(Math.random()-.5)*34,z=(Math.random()-.5)*28;const p=new THREE.Mesh(new THREE.BoxGeometry(.12,.12,.12),mats.trim);p.position.set(x,.07,z);scene.add(p)}
+// Architectural details: floor markings, wall panels, industrial supports and ceiling lights.
+function detailBox(x,y,z,w,h,d,mat,rz=0){
+ const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);
+ mesh.position.set(x,y,z);mesh.rotation.z=rz;mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh);return mesh;
+}
+for(let x=-18;x<=18;x+=6){
+ detailBox(x,.012,0,.055,.018,33,mats.floorMark);
+ detailBox(x,.014,-17.35,4,.025,.08,mats.hazard);
+ detailBox(x,.014,17.35,4,.025,.08,mats.hazard);
+}
+for(let z=-12;z<=12;z+=6){
+ detailBox(0,.013,z,39,.018,.045,mats.floorMark);
+}
+for(let side of [-1,1]){
+ for(let z=-14;z<=14;z+=7){
+  detailBox(side*20.35,2,z,.16,3.35,3.8,mats.dark);
+  detailBox(side*20.23,2.2,z,.08,2.3,2.7,mats.wall);
+  detailBox(side*19.98,3.75,z,.12,.12,3.2,mats.hazard);
+ }
+}
+for(let z of [-16,0,16]){
+ detailBox(0,4.35,z,40,.18,.22,mats.trim);
+ for(let x of [-16,-8,0,8,16]){
+  detailBox(x,4.1,z,.16,.55,.16,mats.metal);
+ }
+}
+for(let x of [-12,0,12]){
+ const lamp=detailBox(x,5.35,0,3.2,.12,.42,mats.glow);
+ const light=new THREE.PointLight(0x9bdfff,1.15,15);light.position.set(x,5.05,0);scene.add(light);
+}
+for(let x of [-17,17]){
+ for(let z of [-10,10]){
+  const pillar=detailBox(x,2,z,.55,4,.55,mats.metal);
+  detailBox(x,3.7,z,.72,.16,.72,mats.hazard);
+ }
+}
+// Reinforced crate edges make cover readable at a glance.
+for(const p of [[0,10],[0,-10],[-3,4],[3,-4]]){
+ const [x,z]=p;
+ for(const side of [-1,1])detailBox(x+side*1.03,1.02,z,.08,2.05,2.08,mats.metal);
+}
 const player={pos:new THREE.Vector3(0,0,13),vel:new THREE.Vector3(),yaw:0,pitch:0,hp:100,ammo:24,reserve:96,alive:true,onGround:true};
 const raycaster=new THREE.Raycaster();raycaster.far=65;
 let running=false,locked=false,scoreBlue=0,scoreRed=0,round=1,timeLeft=90,last=performance.now(),fireCooldown=0,reloading=false;
