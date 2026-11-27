@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+  <meta name="theme-color" content="#090e18">
+  <title>ULTIMATE STRIKE</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <div id="game-root">
+    <div id="menu" class="screen">
+      <div class="brand"><span class="brand-mark">U</span><div><b>ULTIMATE STRIKE</b><small>TACTICAL ARENA</small></div></div>
+      <div class="menu-center">
+        <p class="eyebrow">БЫСТРЫЙ МАТЧ · 3D ARENA</p>
+        <h1>ВЫХОДИ<br><em>НА АРЕНУ</em></h1>
+        <p class="sub">Динамичный командный шутер в браузере.</p>
+        <button id="play-btn" class="primary">НАЧАТЬ МАТЧ <span>→</span></button>
+        <div class="menu-meta"><span><i></i> ONLINE SIMULATION</span><span>ALPHA 0.1</span></div>
+      </div>
+      <div class="menu-footer">МОБИЛЬНОЕ УПРАВЛЕНИЕ · LANDSCAPE MODE</div>
+    </div>
+
+    <div id="hud" class="hidden">
+      <div class="topbar"><div class="team blue">BLUE <b id="blue-score">0</b></div><div class="round">РАУНД <b id="round">1</b><span id="timer">01:30</span></div><div class="team red"><b id="red-score">0</b> RED</div></div>
+      <div class="crosshair"><i></i><i></i><i></i><i></i></div>
+      <div class="bottom-left"><div class="health"><span>ENERGY</span><b id="health">100</b></div><div class="healthbar"><i id="health-fill"></i></div></div>
+      <div class="bottom-right"><div class="weapon-name">PULSE RIFLE <small>ENERGY BLASTER</small></div><div class="ammo"><b id="ammo">24</b><span>/ 96</span></div><button id="reload" class="reload">↻</button></div>
+      <div id="message" class="message"></div>
+      <div id="mobile-controls">
+        <div id="stick-zone"><div id="stick-base"><div id="stick-knob"></div></div></div>
+        <div class="look-hint">ПОВОРОТ КАМЕРЫ<br><small>ВЕДИ ПАЛЬЦЕМ СПРАВА</small></div>
+        <button id="fire" class="action fire">FIRE</button>
+        <button id="jump" class="action jump">↑</button>
+      </div>
+    </div>
+    <div id="end-screen" class="screen hidden"><div class="end-card"><p class="eyebrow">MATCH COMPLETE</p><h2 id="end-title">ПОБЕДА</h2><p id="end-score">BLUE 1 — 0 RED</p><button id="again" class="primary">ЕЩЁ МАТЧ →</button><button id="back" class="secondary">В МЕНЮ</button></div></div>
+    <div id="rotate"><div>↻</div><b>ПОВЕРНИТЕ УСТРОЙСТВО</b><span>ИГРА ЛУЧШЕ В ГОРИЗОНТАЛЬНОМ РЕЖИМЕ</span></div>
+    <div id="loading">ЗАГРУЗКА АРЕНЫ…</div>
+  </div>
+  <script type="module" src="./game.js"></script>
+</body>
+</html>
