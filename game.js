@@ -47,18 +47,18 @@ block(-3,1.1,4,2.2,2.2,2.2,mats.crate);block(3,1.1,-4,2.2,2.2,2.2,mats.crate);
 for(let x=-18;x<=18;x+=6){block(x,.08,-17.35,4,.16,.12,mats.trim,false);block(x,.08,17.35,4,.16,.12,mats.trim,false)}
 // Scattered visual details
 for(let i=0;i<16;i++){const x=(Math.random()-.5)*34,z=(Math.random()-.5)*28;const p=new THREE.Mesh(new THREE.BoxGeometry(.12,.12,.12),mats.trim);p.position.set(x,.07,z);scene.add(p)}
-const player={pos:new THREE.Vector3(0,0,13),vel:new THREE.Vector3(),yaw:Math.PI,pitch:0,hp:100,ammo:24,reserve:96,alive:true};
+const player={pos:new THREE.Vector3(0,0,13),vel:new THREE.Vector3(),yaw:0,pitch:0,hp:100,ammo:24,reserve:96,alive:true};
 const raycaster=new THREE.Raycaster();raycaster.far=65;
 let running=false,locked=false,scoreBlue=0,scoreRed=0,round=1,timeLeft=90,last=performance.now(),fireCooldown=0,reloading=false;
 let keys={},moveStick={x:0,y:0},lookTouch=null,lookLast=null,roundOver=false;
 const bots=[],projectiles=[],effects=[];
 const arenaMeshes=[];
 function makeBot(i){
- const root=new THREE.Group();const body=new THREE.Mesh(new THREE.CapsuleGeometry(.38,.72,4,8),i%2?mats.red:mats.blue);body.position.y=1.02;body.castShadow=true;root.add(body);
+ const root=new THREE.Group();const body=new THREE.Mesh(new THREE.CapsuleGeometry(.38,.72,4,8),mats.red);body.position.y=1.02;body.castShadow=true;root.add(body);
  const head=new THREE.Mesh(new THREE.SphereGeometry(.23,12,10),new THREE.MeshStandardMaterial({color:0xc5a58b}));head.position.y=1.72;root.add(head);
  const visor=new THREE.Mesh(new THREE.BoxGeometry(.32,.08,.08),mats.glow);visor.position.set(0,1.75,-.19);root.add(visor);
  const pack=new THREE.Mesh(new THREE.BoxGeometry(.48,.55,.2),mats.dark);pack.position.set(0,1.08,.32);root.add(pack);
- const bot={root,hp:100,alive:true,team:i%2?'red':'blue',speed:2.0+Math.random()*.55,shoot:1+Math.random()*1.4,phase:Math.random()*6.28,spawn:new THREE.Vector3((i%2?1:-1)*(8+Math.random()*5),0,(Math.random()-.5)*22)};
+ const bot={root,hp:100,alive:true,team:'red',speed:2.0+Math.random()*.55,shoot:1+Math.random()*1.4,phase:Math.random()*6.28,spawn:new THREE.Vector3((i%2?1:-1)*(8+Math.random()*5),0,(Math.random()-.5)*22)};
  root.position.copy(bot.spawn);scene.add(root);bots.push(bot);arenaMeshes.push(body,head,visor,pack);
 }
 for(let i=0;i<6;i++)makeBot(i);
@@ -118,7 +118,7 @@ function updateProjectiles(dt){
  for(let i=projectiles.length-1;i>=0;i--){const p=projectiles[i];p.mesh.position.addScaledVector(p.dir,dt);p.life-=dt;if(p.mesh.position.distanceTo(camera.position)<.65){player.hp=Math.max(0,player.hp-9);makeBurst(camera.position.clone().add(new THREE.Vector3(0,-.2,-1)),0xff5367);updateHud();if(player.hp<=0){player.alive=false;finish(false)}}if(p.life<=0){scene.remove(p.mesh);projectiles.splice(i,1)}}
 }
 function finish(win){if(roundOver)return;roundOver=true;running=false;$('end-title').textContent=win?'ПОБЕДА':'ПОРАЖЕНИЕ';$('end-score').textContent='BLUE '+scoreBlue+' — '+scoreRed+' RED';$('end-screen').classList.remove('hidden');$('hud').classList.add('hidden');if(document.pointerLockElement)document.exitPointerLock()}
-function startMatch(){scoreBlue=0;scoreRed=0;round=1;timeLeft=90;roundOver=false;player.hp=100;player.ammo=24;player.reserve=96;player.alive=true;player.pos.set(0,0,13);player.yaw=Math.PI;player.pitch=0;for(const b of bots)respawnBot(b);$('menu').classList.add('hidden');$('end-screen').classList.add('hidden');$('hud').classList.remove('hidden');running=true;updateHud();message('МАТЧ НАЧАЛСЯ')}
+function startMatch(){scoreBlue=0;scoreRed=0;round=1;timeLeft=90;roundOver=false;player.hp=100;player.ammo=24;player.reserve=96;player.alive=true;player.pos.set(0,0,13);player.yaw=0;player.pitch=0;for(const b of bots)respawnBot(b);$('menu').classList.add('hidden');$('end-screen').classList.add('hidden');$('hud').classList.remove('hidden');running=true;updateHud();message('МАТЧ НАЧАЛСЯ')}
 $('play-btn').addEventListener('click',()=>{startMatch();if(renderer.domElement.requestPointerLock&&!matchMedia('(pointer:coarse)').matches)renderer.domElement.requestPointerLock()});
 $('again').addEventListener('click',startMatch);$('back').addEventListener('click',()=>{$('end-screen').classList.add('hidden');$('menu').classList.remove('hidden')});
 $('reload').addEventListener('click',reload);$('fire').addEventListener('pointerdown',e=>{e.preventDefault();shoot()});$('jump').addEventListener('pointerdown',e=>{e.preventDefault();player.pos.y=0});
