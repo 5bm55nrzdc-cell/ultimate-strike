@@ -36,6 +36,28 @@ const mats={
  metal:new THREE.MeshStandardMaterial({color:0x66747b,roughness:.38,metalness:.72})
 };
 const colliders=[];
+const mapVariant=new THREE.Group();scene.add(mapVariant);
+let activeMap='citadel',gameMode='elimination';
+const variantColliders=[];
+function buildMapVariant(){
+ while(mapVariant.children.length){const item=mapVariant.children.pop();item.geometry?.dispose?.();mapVariant.remove(item)}
+ variantColliders.length=0;
+ const add=(x,y,z,w,h,d,material)=>{
+  const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;mapVariant.add(mesh);
+  variantColliders.push({x,z,w,d,minY:0,maxY:h});
+ };
+ if(activeMap==='depot'){
+  add(-10,1.1,-5,4.2,2.2,2.4,mats.crate);add(10,1.1,5,4.2,2.2,2.4,mats.crate);
+  add(-5,1.35,11,2.5,2.7,2.5,mats.dark);add(5,1.35,-11,2.5,2.7,2.5,mats.dark);
+  add(0,.8,-5,3.2,1.6,1.8,mats.metal);add(0,.8,5,3.2,1.6,1.8,mats.metal);
+ }else{
+  add(-11,1.3,6,3.4,2.6,2.1,mats.dark);add(11,1.3,-6,3.4,2.6,2.1,mats.dark);
+ }
+}
+function selectMatchSetup(){
+ gameMode=$('mode-select').value;activeMap=$('map-select').value;
+ buildMapVariant();
+}
 function block(x,y,z,w,h,d,mat,collide=true){
  const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;scene.add(m);
  if(collide)colliders.push({x,z,w,d,minY:0,maxY:h});return m;
@@ -129,12 +151,12 @@ function buildWeapon(){
 }
 const weapon=buildWeapon();scene.add(camera);
 const muzzle=new THREE.PointLight(0x56dfff,0,4);muzzle.position.set(.32,-.22,-1.05);camera.add(muzzle);
-function blocked(x,z,r=.38){return colliders.some(c=>Math.abs(x-c.x)<c.w/2+r&&Math.abs(z-c.z)<c.d/2+r)}
+function blocked(x,z,r=.38){return [...colliders,...variantColliders].some(c=>Math.abs(x-c.x)<c.w/2+r&&Math.abs(z-c.z)<c.d/2+r)}
 function hasLineOfSight(from,to){
  const dx=to.x-from.x,dz=to.z-from.z,steps=Math.ceil(Math.hypot(dx,dz)/.45);
  for(let i=1;i<steps;i++){
   const t=i/steps,x=from.x+dx*t,z=from.z+dz*t;
-  if(colliders.some(c=>Math.abs(x-c.x)<c.w/2&&Math.abs(z-c.z)<c.d/2))return false;
+  if([...colliders,...variantColliders].some(c=>Math.abs(x-c.x)<c.w/2&&Math.abs(z-c.z)<c.d/2))return false;
  }
  return true;
 }
@@ -178,7 +200,7 @@ function shoot(){
    const headshot=obj===bot.root.children[1],damage=headshot?100:34;
    bot.hp-=damage;makeBurst(hits[0].point,headshot?0xffd36b:0x68e4ff);
    message(headshot?'ПОПАДАНИЕ В ГОЛОВУ':'ПОПАДАНИЕ');
-   if(bot.hp<=0){bot.alive=false;bot.root.visible=false;scoreBlue++;message('ЦЕЛЬ НЕЙТРАЛИЗОВАНА');updateHud();if(scoreBlue>=5)finish(true);else setTimeout(()=>respawnBot(bot),1800)}
+   if(bot.hp<=0){bot.alive=false;bot.root.visible=false;scoreBlue++;message('ЦЕЛЬ НЕЙТРАЛИЗОВАНА');updateHud();if(gameMode==='elimination'&&scoreBlue>=5)finish(true);else setTimeout(()=>respawnBot(bot),1800)}
   }
  }
  updateHud();
@@ -253,7 +275,7 @@ function updateProjectiles(dt){
  }
 }
 function finish(win){if(roundOver)return;roundOver=true;running=false;$('end-title').textContent=win?'ПОБЕДА':'ПОРАЖЕНИЕ';$('end-score').textContent='BLUE '+scoreBlue+' — '+scoreRed+' RED';$('end-screen').classList.remove('hidden');$('hud').classList.add('hidden');if(document.pointerLockElement)document.exitPointerLock()}
-function startMatch(){scoreBlue=0;scoreRed=0;round=1;timeLeft=90;roundOver=false;player.hp=100;player.pos.y=0;player.vel.y=0;player.onGround=true;player.ammo=24;player.reserve=96;player.alive=true;player.pos.set(0,0,13);player.yaw=0;player.pitch=0;for(const b of bots)respawnBot(b);$('menu').classList.add('hidden');$('end-screen').classList.add('hidden');$('hud').classList.remove('hidden');running=true;updateHud();message('МАТЧ НАЧАЛСЯ')}
+function startMatch(){selectMatchSetup();scoreBlue=0;scoreRed=0;round=1;timeLeft=90;roundOver=false;player.hp=100;player.pos.y=0;player.vel.y=0;player.onGround=true;player.ammo=24;player.reserve=96;player.alive=true;player.pos.set(0,0,13);player.yaw=0;player.pitch=0;for(const b of bots)respawnBot(b);$('menu').classList.add('hidden');$('end-screen').classList.add('hidden');$('hud').classList.remove('hidden');running=true;updateHud();message('МАТЧ НАЧАЛСЯ')}
 $('play-btn').addEventListener('click',()=>{startMatch();if(renderer.domElement.requestPointerLock&&!matchMedia('(pointer:coarse)').matches)renderer.domElement.requestPointerLock()});
 $('again').addEventListener('click',startMatch);$('back').addEventListener('click',()=>{$('end-screen').classList.add('hidden');$('menu').classList.remove('hidden')});
 $('reload').addEventListener('click',reload);$('fire').addEventListener('pointerdown',e=>{e.preventDefault();shoot()});$('jump').addEventListener('pointerdown',e=>{e.preventDefault();if(running&&player.onGround){player.vel.y=7.2;player.onGround=false;}});
@@ -272,7 +294,7 @@ renderer.domElement.addEventListener('pointermove',e=>{if(lookTouch===e.pointerI
 function endLook(e){if(lookTouch===e.pointerId){lookTouch=null;lookLast=null}}
 renderer.domElement.addEventListener('pointerup',endLook);renderer.domElement.addEventListener('pointercancel',endLook);
 function animate(now){requestAnimationFrame(animate);const dt=Math.min((now-last)/1000,.04);last=now;
- if(running){fireCooldown=Math.max(0,fireCooldown-dt);movePlayer(dt);updateBots(dt);updateProjectiles(dt);timeLeft-=dt;if(timeLeft<=0){scoreRed++;updateHud();if(scoreRed>=5)finish(false);else{round++;timeLeft=90;player.hp=100;player.pos.set(0,0,13);player.pos.y=0;player.vel.y=0;player.onGround=true;player.alive=true;for(const b of bots)respawnBot(b);updateHud();message('НОВЫЙ РАУНД')}}}
+ if(running){fireCooldown=Math.max(0,fireCooldown-dt);movePlayer(dt);updateBots(dt);updateProjectiles(dt);timeLeft-=dt;if(timeLeft<=0){if(gameMode==='survival'){finish(true)}else{scoreRed++;updateHud();if(scoreRed>=5)finish(false);else{round++;timeLeft=90;player.hp=100;player.pos.set(0,0,13);player.pos.y=0;player.vel.y=0;player.onGround=true;player.alive=true;for(const b of bots)respawnBot(b);updateHud();message('НОВЫЙ РАУНД')}}}}
  for(let i=effects.length-1;i>=0;i--){const e=effects[i];e.life-=dt;e.o.scale.multiplyScalar(1+dt*5);e.o.material.opacity=Math.max(0,e.life/e.max);if(e.life<=0){scene.remove(e.o);effects.splice(i,1)}}
  renderer.render(scene,camera);
 }
