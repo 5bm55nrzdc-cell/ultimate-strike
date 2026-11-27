@@ -151,12 +151,16 @@ function buildWeapon(){
 }
 const weapon=buildWeapon();scene.add(camera);
 const muzzle=new THREE.PointLight(0x56dfff,0,4);muzzle.position.set(.32,-.22,-1.05);camera.add(muzzle);
-function blocked(x,z,r=.38){return [...colliders,...variantColliders].some(c=>Math.abs(x-c.x)<c.w/2+r&&Math.abs(z-c.z)<c.d/2+r)}
+function blocked(x,z,r=.38){
+ for(const c of colliders)if(Math.abs(x-c.x)<c.w/2+r&&Math.abs(z-c.z)<c.d/2+r)return true;
+ for(const c of variantColliders)if(Math.abs(x-c.x)<c.w/2+r&&Math.abs(z-c.z)<c.d/2+r)return true;
+ return false;
+}
 function hasLineOfSight(from,to){
  const dx=to.x-from.x,dz=to.z-from.z,steps=Math.ceil(Math.hypot(dx,dz)/.45);
  for(let i=1;i<steps;i++){
   const t=i/steps,x=from.x+dx*t,z=from.z+dz*t;
-  if([...colliders,...variantColliders].some(c=>Math.abs(x-c.x)<c.w/2&&Math.abs(z-c.z)<c.d/2))return false;
+  if(colliders.some(c=>Math.abs(x-c.x)<c.w/2&&Math.abs(z-c.z)<c.d/2)||variantColliders.some(c=>Math.abs(x-c.x)<c.w/2&&Math.abs(z-c.z)<c.d/2))return false;
  }
  return true;
 }
@@ -200,7 +204,7 @@ function shoot(){
    const headshot=obj===bot.root.children[1],damage=headshot?100:34;
    bot.hp-=damage;makeBurst(hits[0].point,headshot?0xffd36b:0x68e4ff);
    message(headshot?'ПОПАДАНИЕ В ГОЛОВУ':'ПОПАДАНИЕ');
-   if(bot.hp<=0){bot.alive=false;bot.root.visible=false;scoreBlue++;message('ЦЕЛЬ НЕЙТРАЛИЗОВАНА');updateHud();if(gameMode==='elimination'&&scoreBlue>=5)finish(true);else setTimeout(()=>respawnBot(bot),1800)}
+   if(bot.hp<=0){bot.alive=false;bot.root.visible=false;scoreBlue++;message('ЦЕЛЬ НЕЙТРАЛИЗОВАНА');updateHud();if(gameMode==='elimination'&&scoreBlue>=5)finish(true);else{clearTimeout(bot.respawnTimer);bot.respawnTimer=setTimeout(()=>{if(running&&!roundOver)respawnBot(bot)},1800)}}
   }
  }
  updateHud();
@@ -275,7 +279,19 @@ function updateProjectiles(dt){
  }
 }
 function finish(win){if(roundOver)return;roundOver=true;running=false;paused=false;$('pause-screen').classList.add('hidden');$('end-title').textContent=win?'ПОБЕДА':'ПОРАЖЕНИЕ';$('end-score').textContent='BLUE '+scoreBlue+' — '+scoreRed+' RED';$('end-screen').classList.remove('hidden');$('hud').classList.add('hidden');if(document.pointerLockElement)document.exitPointerLock()}
-function startMatch(){selectMatchSetup();paused=false;$('pause-screen').classList.add('hidden');scoreBlue=0;scoreRed=0;round=1;timeLeft=90;roundOver=false;player.hp=100;player.pos.y=0;player.vel.y=0;player.onGround=true;player.ammo=24;player.reserve=96;player.alive=true;player.pos.set(0,0,13);player.yaw=0;player.pitch=0;for(const b of bots)respawnBot(b);$('menu').classList.add('hidden');$('end-screen').classList.add('hidden');$('hud').classList.remove('hidden');running=true;updateHud();message('МАТЧ НАЧАЛСЯ')}
+function startMatch(){
+ selectMatchSetup();paused=false;$('pause-screen').classList.add('hidden');
+ for(const b of bots){clearTimeout(b.respawnTimer);b.respawnTimer=null}
+ for(const p of projectiles)scene.remove(p.mesh);projectiles.length=0;
+ for(const e of effects){scene.remove(e.o);e.o.geometry.dispose();e.o.material.dispose()}effects.length=0;
+ scoreBlue=0;scoreRed=0;round=1;timeLeft=90;roundOver=false;
+ player.hp=100;player.pos.set(0,0,13);player.vel.set(0,0,0);player.onGround=true;
+ player.ammo=24;player.reserve=96;player.alive=true;player.yaw=0;player.pitch=0;
+ keys={};resetStick();fireCooldown=0;reloading=false;weaponReloadTilt=0;weaponKick=0;
+ for(const b of bots)respawnBot(b);
+ $('menu').classList.add('hidden');$('end-screen').classList.add('hidden');$('hud').classList.remove('hidden');
+ running=true;updateHud();message('МАТЧ НАЧАЛСЯ')
+}
 $('play-btn').addEventListener('click',()=>{startMatch();if(renderer.domElement.requestPointerLock&&!matchMedia('(pointer:coarse)').matches)renderer.domElement.requestPointerLock()});
 $('again').addEventListener('click',startMatch);$('back').addEventListener('click',()=>{$('end-screen').classList.add('hidden');$('menu').classList.remove('hidden')});
 function pauseMatch(){
