@@ -8,3 +8,30 @@
 @media (pointer:coarse){#mobile-controls{display:block}.bottom-left{bottom:15px}.bottom-right{bottom:15px;right:14px}.fire{position:absolute;right:26px;bottom:95px}.jump{position:absolute;right:112px;bottom:28px}#stick-zone{position:absolute;left:18px;bottom:18px;width:140px;height:140px;touch-action:none}#stick-base{position:absolute;inset:10px;border:1px solid #ffffff50;background:#ffffff0d;border-radius:50%;backdrop-filter:blur(3px)}#stick-knob{position:absolute;width:52px;height:52px;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:50%;background:#65dfff55;border:2px solid #65dfff;box-shadow:0 0 20px #38bce955}.bottom-left{left:165px;width:112px}.bottom-right{right:14px}.look-hint{right:160px;bottom:15px}}
 @media (orientation:portrait) and (pointer:coarse){#rotate{display:flex;position:absolute;z-index:20;inset:0;background:#080e18;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center}#rotate div{font-size:48px;color:var(--cyan)}#rotate b{font:800 20px 'Barlow Condensed';letter-spacing:2px}#rotate span{font-size:9px;color:#8292a8;letter-spacing:1px}#menu{display:none}}
 @media(max-height:430px){.screen{padding:14px 28px}.brand-mark{width:32px;height:32px;font-size:22px}.menu-center{margin-left:7vw}.menu-center h1{font-size:55px;margin:10px 0}.sub{margin:12px 0 16px}.primary{padding:12px 20px}.menu-meta{margin-top:15px}.menu-footer{font-size:7px}}
+
+/* Visual pass 01: sharper tactical presentation and layered interface lighting. */
+:root{--bg:#080d14;--cyan:#76e3ff;--blue:#43baff;--red:#ff5968;--white:#f2f6f8}
+body{background:radial-gradient(ellipse at 50% 42%,#1a2a35 0%,#0b121b 58%,#060a10 100%)}
+.screen{background:
+ radial-gradient(ellipse at 72% 45%,rgba(44,106,132,.18),transparent 42%),
+ linear-gradient(115deg,rgba(4,8,14,.97),rgba(8,19,29,.82) 55%,rgba(4,8,14,.95))}
+.screen:before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.22;
+ background:repeating-linear-gradient(0deg,transparent 0 47px,rgba(150,205,225,.09) 48px,transparent 49px),
+ repeating-linear-gradient(90deg,transparent 0 79px,rgba(150,205,225,.06) 80px,transparent 81px);
+ mask-image:linear-gradient(90deg,#000,transparent 85%)}
+.brand,.menu-center,.menu-footer{position:relative;z-index:1}
+.brand-mark{box-shadow:0 0 22px rgba(118,227,255,.16),inset 0 0 12px rgba(118,227,255,.08)}
+.menu-center h1{text-shadow:0 8px 34px rgba(0,0,0,.42)}
+.menu-center h1 em{text-shadow:0 0 28px rgba(118,227,255,.22)}
+.primary{box-shadow:0 8px 26px rgba(81,216,255,.16);transition:transform .18s ease,filter .18s ease,box-shadow .18s ease}
+.primary:active{transform:translateY(2px) scale(.99);filter:brightness(.92)}
+.menu-meta{padding-top:13px;border-top:1px solid rgba(151,190,207,.15);max-width:380px}
+.topbar,.bottom-left,.bottom-right,.end-card{border:1px solid rgba(154,196,215,.18);box-shadow:0 10px 32px rgba(0,0,0,.24);backdrop-filter:blur(12px)}
+.topbar{border-top:0}
+.healthbar{background:rgba(150,180,195,.2)}
+.healthbar i{box-shadow:0 0 10px rgba(89,226,165,.35)}
+.crosshair i{box-shadow:0 0 5px rgba(180,235,255,.6)}
+.action{box-shadow:0 5px 20px rgba(0,0,0,.28);backdrop-filter:blur(9px)}
+.fire{box-shadow:0 0 22px rgba(255,83,103,.12),0 5px 20px rgba(0,0,0,.28)}
+#loading{background:radial-gradient(ellipse at center,#172a38,#070b12 72%)}
+@media(max-height:430px){.menu-center h1{letter-spacing:2px}}
