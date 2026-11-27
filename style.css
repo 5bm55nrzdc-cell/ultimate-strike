@@ -42,3 +42,17 @@ body{background:radial-gradient(ellipse at 50% 42%,#1a2a35 0%,#0b121b 58%,#060a1
 .setup-row select{width:100%;padding:11px 12px;background:rgba(13,29,43,.9);border:1px solid rgba(118,227,255,.35);color:#eaf7ff;font:700 11px Inter;letter-spacing:1px;outline:none}
 .setup-row select:focus{border-color:var(--cyan);box-shadow:0 0 14px rgba(118,227,255,.15)}
 @media(max-height:430px){.setup-row{margin-bottom:9px;gap:8px}.setup-row select{padding:8px}}
+
+/* Interface pass 02: pause flow, clearer match status and touch-safe controls. */
+.pause-btn{position:absolute;z-index:4;right:18px;top:15px;width:42px;height:36px;border:1px solid rgba(118,227,255,.4);background:rgba(5,14,24,.78);color:#eaf8ff;font-size:18px;font-weight:900;cursor:pointer;backdrop-filter:blur(10px);box-shadow:0 6px 20px rgba(0,0,0,.24)}
+.pause-btn:active{background:rgba(70,170,205,.35)}
+.round #mode-label{display:block;color:var(--cyan);font-size:8px;font-weight:800;letter-spacing:1.4px;margin-bottom:3px}
+.pause-card h2{color:#f2f7fb}
+.pause-card .primary{margin-top:16px}
+.pause-card .secondary{min-width:190px;cursor:pointer}
+#pause-screen{z-index:8;background:rgba(3,8,15,.78);backdrop-filter:blur(8px)}
+#pause-screen .end-card{box-shadow:0 20px 70px rgba(0,0,0,.5)}
+button{ -webkit-tap-highlight-color:transparent;touch-action:manipulation}
+button:focus-visible,select:focus-visible{outline:2px solid var(--cyan);outline-offset:3px}
+@media(pointer:coarse){.pause-btn{top:12px;right:12px;width:38px;height:34px}.topbar{width:min(440px,72vw);left:46%}.round #mode-label{font-size:7px}}
+@media(max-height:430px){.pause-card{padding:18px 30px}.pause-card h2{font-size:48px;margin:9px 0}.pause-card .primary{margin-top:7px}.pause-card .secondary{margin-top:5px;padding:6px}}
