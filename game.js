@@ -106,7 +106,14 @@ function makeBot(i){
  const head=new THREE.Mesh(new THREE.SphereGeometry(.23,12,10),new THREE.MeshStandardMaterial({color:0xc5a58b}));head.position.y=1.72;root.add(head);
  const visor=new THREE.Mesh(new THREE.BoxGeometry(.32,.08,.08),mats.glow);visor.position.set(0,1.75,-.19);root.add(visor);
  const pack=new THREE.Mesh(new THREE.BoxGeometry(.48,.55,.2),mats.dark);pack.position.set(0,1.08,.32);root.add(pack);
- const bot={root,hp:100,alive:true,team:'red',speed:2.0+Math.random()*.55,shoot:1+Math.random()*1.4,phase:Math.random()*6.28,spawn:new THREE.Vector3((i%2?1:-1)*(8+Math.random()*5),0,(Math.random()-.5)*22)};
+ const limbMat=new THREE.MeshStandardMaterial({color:0x303b43,roughness:.82});
+ const makeLimb=(x,y,length,width)=>{
+  const pivot=new THREE.Group();pivot.position.set(x,y,0);
+  const mesh=new THREE.Mesh(new THREE.BoxGeometry(width,length,width),limbMat);mesh.position.y=-length/2;mesh.castShadow=true;pivot.add(mesh);root.add(pivot);return pivot;
+ };
+ const leftArm=makeLimb(-.49,1.38,.58,.17),rightArm=makeLimb(.49,1.38,.58,.17);
+ const leftLeg=makeLimb(-.19,.72,.68,.22),rightLeg=makeLimb(.19,.72,.68,.22);
+ const bot={root,leftArm,rightArm,leftLeg,rightLeg,hp:100,alive:true,team:'red',speed:2.0+Math.random()*.55,shoot:1+Math.random()*1.4,phase:Math.random()*6.28,spawn:new THREE.Vector3((i%2?1:-1)*(8+Math.random()*5),0,(Math.random()-.5)*22)};
  root.position.copy(bot.spawn);scene.add(root);bots.push(bot);arenaMeshes.push(body,head,visor,pack);
 }
 for(let i=0;i<6;i++)makeBot(i);
@@ -184,12 +191,17 @@ function updateBots(dt){
   const side=new THREE.Vector3(-toward.z,0,toward.x).multiplyScalar(Math.sin(performance.now()*.0012+bot.phase)*.72);
   const approach=dist>8?1:(dist<5?-.45:0);
   const move=toward.multiplyScalar(approach).add(side);
+  let moving=false;
   if(move.lengthSq()>.01){
-   move.normalize().multiplyScalar(bot.speed*dt);
+   moving=true;move.normalize().multiplyScalar(bot.speed*dt);
    const nx=bot.root.position.x+move.x,nz=bot.root.position.z+move.z;
    if(!blocked(nx,bot.root.position.z,.42))bot.root.position.x=THREE.MathUtils.clamp(nx,-19.2,19.2);
    if(!blocked(bot.root.position.x,nz,.42))bot.root.position.z=THREE.MathUtils.clamp(nz,-16.2,16.2);
   }
+  const gait=moving?Math.sin(performance.now()*.009+bot.phase):0;
+  bot.leftLeg.rotation.x=gait*.62;bot.rightLeg.rotation.x=-gait*.62;
+  bot.leftArm.rotation.x=-gait*.38;bot.rightArm.rotation.x=gait*.38;
+  bot.root.position.y=moving?Math.abs(gait)*.045:0;
   bot.root.lookAt(player.pos.x,1,player.pos.z);
   bot.shoot-=dt;
   if(dist<24&&bot.shoot<=0){enemyFire(bot);bot.shoot=1.35+Math.random()*1.25}
